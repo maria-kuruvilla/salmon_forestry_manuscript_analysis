@@ -48,7 +48,7 @@ ch20rsc$sqrt.ECA.std=(ch20rsc$sqrt.ECA-mean(ch20rsc$sqrt.ECA))/sd(ch20rsc$sqrt.E
 ch20rsc$sqrt.CPD=sqrt(ch20rsc$disturbedarea_prct_cs)
 ch20rsc$sqrt.CPD.std=(ch20rsc$sqrt.CPD-mean(ch20rsc$sqrt.CPD))/sd(ch20rsc$sqrt.CPD)
 
-ch20rsc$npgo.std=(ch20rsc$npgo-mean(ch20rsc$npgo))/sd(ch20rsc$npgo)
+ch20rsc$npgo.std=(ch20rsc$winter_npgo-mean(ch20rsc$winter_npgo))/sd(ch20rsc$winter_npgo)
 ch20rsc$sst.std=(ch20rsc$spring_ersst-mean(ch20rsc$spring_ersst))/sd(ch20rsc$spring_ersst)
 
 cu = distinct(ch20rsc,.keep_all = T)
@@ -229,15 +229,111 @@ productivity_decline_cu_df_full_2022 <- function(posterior, CDA_2022_CU, effect,
   
 }
 
+productivity_decline_cu_df_full_2022 <- function(posterior, CDA_2022_CU, effect, 
+                                                 species, full_2022 = FALSE,
+                                                 within_model_2022 = TRUE
+                                                 ){
+  
+  if(species == "chum"){
+    df <- ch20rsc_w_outlet_lfid
+    
+  } else if(species == "pink"){
+    df <- pk10r
+  }
+  
+  full_productivity <- NULL
+  
+  for (i in 1:length(unique(df$CU_n))){
+    
+    cu <- unique(df$CU_n)[i]
+    
+    cu_data <- df %>% filter(CU_n == cu)
+    
+    b_cu <- posterior %>% select(starts_with("b_for_cu")) %>%
+      select(ends_with(paste0("[",cu,"]")))
+    
+    
+    # cpd_sqrt_std_cu <- max(cu_data$sqrt.CPD.std) # should not be using max from CU
+    #minimum forestry possible - 0
+    real_cpd_cu <- cu_data %>% group_by(River) %>% 
+      filter(disturbedarea_prct_cs == max(disturbedarea_prct_cs)) %>% 
+      distinct(disturbedarea_prct_cs, haarea_prct_cs_2022) %>% 
+      ungroup %>% 
+      summarize(mean = mean(disturbedarea_prct_cs), mean_2022 = mean(haarea_prct_cs_2022)) 
+    
+    print(paste(cu_data$CU[1], cu_data$CU_NAME[1]))
+    
+    print(paste("2012 cda: ", real_cpd_cu$mean))
+    
+    print(paste("2022 cda: ", real_cpd_cu$mean_2022))
+    
+    real_full_cpd_cu <- CDA_2022_CU %>% filter(CU == cu_data$CU[1])
+    
+    print(paste("2022 full cda: ",real_full_cpd_cu$mean_2022_CDA))
+    
+    
+    # current_forestry <- theoretical_df$theoretical_cpd_sqrt_std[which.min(abs(theoretical_df$theoretical_cpd - real_cpd_cu$mean))]
+    # current_forestry_2022 <- theoretical_df$theoretical_cpd_sqrt_std[which.min(abs(theoretical_df$theoretical_cpd - real_cpd_cu$mean_2022))]
+    
+    #this amounts to the difference between standardized values of forestry and no forestry
+    
+    # if we are including all watersheds that are not in the model
+    if(full_2022){
+      forestry_diff <- sqrt(real_full_cpd_cu$mean_2022_CDA)/sd(df$sqrt.CPD)
+    } else if(within_model_2022){
+      forestry_diff <- sqrt(real_cpd_cu$mean_2022)/sd(df$sqrt.CPD)
+    } else{
+      forestry_diff <- sqrt(real_cpd_cu$mean)/sd(df$sqrt.CPD)
+    }
+    
+    
+    
+    
+    
+    
+    productivity <- (exp(as.matrix(b_cu[,1])%*%
+                           (forestry_diff)))*100 - 100
+    
+    productivity_median <- apply(productivity,2,median)
+    
+    productivity_median_df <- data.frame(CU = unique(cu_data$CU_name),
+                                         productivity_50 = apply(productivity,2,median),
+                                         productivity_25 = apply(productivity,2,quantile, probs = 0.25),
+                                         productivity_75 = apply(productivity,2,quantile, probs = 0.75),
+                                         productivity_025 = apply(productivity,2,quantile, probs = 0.025),
+                                         productivity_975 = apply(productivity,2,quantile, probs = 0.975),
+                                         # productivity_025_hdi = apply(productivity,2, hdi, ci = 0.95)[[1]]$CI_low,
+                                         # productivity_975_hdi = apply(productivity,2, hdi, ci = 0.95)[[1]]$CI_high,
+                                         forestry = real_cpd_cu$mean,
+                                         CU_n = unique(cu_data$CU_n))
+    
+    full_productivity <- rbind(full_productivity, productivity_median_df)
+    
+    
+  }
+  
+  
+  return(full_productivity)
+  
+  
+}
+
 ric_chm_cpd_ocean_covariates_logR_long_chain <- read.csv(here('salmon_forestry_data_analysis','stan models','outs','posterior',
                                                               'ric_chm_cpd_ocean_covariates_logR_long_chain.csv'),check.names=F)
 
-ric_chm_cpd_productivity_decline_cu_full_2022 <- productivity_decline_cu_df_full_2022(ric_chm_cpd_ocean_covariates_logR_long_chain, 
+ric_chm_cpd_productivity_decline_cu_2022 <- productivity_decline_cu_df_full_2022(ric_chm_cpd_ocean_covariates_logR_long_chain, 
                                                                                    CDA_2022_CU, 
                                                                                    effect = "cpd", 
                                                                                    species ="chum",
                                                                                    full_2022 = FALSE,
                                                                                    within_model_2022 = TRUE)
+
+ric_chm_cpd_productivity_decline_cu_full_2022 <- productivity_decline_cu_df_full_2022(ric_chm_cpd_ocean_covariates_logR_long_chain, 
+                                                                                      CDA_2022_CU, 
+                                                                                      effect = "cpd", 
+                                                                                      species ="chum",
+                                                                                      full_2022 = TRUE,
+                                                                                      within_model_2022 = FALSE)
 
 
 ##### figure
@@ -353,23 +449,48 @@ Region_relevel_custom2 <- c("South Island","Campbell River",  "South Coast",
 
 # make a pie chart of the number of data points
 
-foo2 <- ric_chm_cpd_productivity_decline_cu_full_2022 %>% left_join(ch20rsc_w_outlet_lfid %>% 
-                                                                     select(CU, Region, CU_name, Y_LAT) %>% 
-                                                                     group_by(CU, Region) %>%
-                                                                     summarize(n_data =n(), CU_name= first(CU_name), Y_LAT = max(Y_LAT)) %>%  
-                                                                     arrange(desc(n_data)),
+# CDA_2022_CU_region <- CDA_2022_CU %>% 
+#   filter(CU %in% unique(ch20rsc_w_outlet_lfid$CU)) %>% 
+#   left_join(ch20rsc_w_outlet_lfid %>% 
+#               select(CU, Region, CU_name, Y_LAT) %>% 
+#               group_by(CU, Region) %>%
+#               summarize(n_data =n(), CU_name= first(CU_name), Y_LAT = max(Y_LAT)) %>%  
+#               arrange(desc(n_data)),
+#             
+#             by = c("CU" = "CU"))
+
+
+#######
+CDA_2022_CU_region_new <- full_lookup %>% 
+  group_by(CU, River) %>% 
+  select(haarea_prct_cs_2022, LINEAR_FEATURE_ID) %>% 
+  filter(!is.na(haarea_prct_cs_2022)) %>% 
+  left_join(pop_sheds %>% select(outlet_lfid, Region) %>% mutate(outlet_lfid = as.integer(outlet_lfid)), 
+            by = c("LINEAR_FEATURE_ID" = "outlet_lfid"))  %>%
+  group_by(CU, Region) %>% 
+  filter(CU %in% unique(ch20rsc$CU)) %>% 
+  summarize(mean_2022_CDA = mean(haarea_prct_cs_2022, na.rm = TRUE),
+            n_rivers = n()) %>% 
+  left_join(ch20rsc_w_outlet_lfid %>% 
+              select(CU,  CU_name, Y_LAT) %>% 
+              group_by(CU) %>%
+              summarize(n_data =n(), CU_name= first(CU_name), Y_LAT = max(Y_LAT)), by = c("CU" = "CU")) 
+
+
+
+foo2 <- ric_chm_cpd_productivity_decline_cu_full_2022 %>% left_join(CDA_2022_CU_region_new,
                                                                    
                                                                    by = c("CU" = "CU_name")) %>% 
-  # select(-n_data) %>% \
+  # select(-n_rivers) %>% \
   # have column for Region in which majority of the rivers are in
   group_by(CU) %>% 
-  mutate(majority_region = Region[which.max(n_data)],
-         Y_LAT_1 = Y_LAT[which.max(n_data)]) %>% 
+  mutate(majority_region = Region[which.max(n_rivers)],
+         Y_LAT_1 = Y_LAT[which.max(n_rivers)]) %>% 
   ungroup() %>% 
-  pivot_wider(names_from = Region, values_from = c(n_data), id_cols=c(CU, majority_region, Y_LAT_1, productivity_50, productivity_025, productivity_975,
+  pivot_wider(names_from = Region, values_from = c(n_rivers), id_cols=c(CU, majority_region, Y_LAT_1, productivity_50, productivity_025, productivity_975,
                                                                       productivity_25, productivity_75, forestry)) %>% 
   
-  # pivot_wider(names_from = Region_n, values_from = c(Region,Y_LAT, n_data), id_cols=c(CU, productivity_50, productivity_025, productivity_975,
+  # pivot_wider(names_from = Region_n, values_from = c(Region,Y_LAT, n_rivers), id_cols=c(CU, productivity_50, productivity_025, productivity_975,
   #                                                                                     productivity_25, productivity_75, forestry)) %>%
   # mutate(Region_2 = ifelse(is.na(Region_2), Region_1, Region_2)) %>%
   # # mutate(Region_3 = ifelse(is.na(Region_3), Region_1, Region_3)) %>%
@@ -387,9 +508,9 @@ foo2 <- ric_chm_cpd_productivity_decline_cu_full_2022 %>% left_join(ch20rsc_w_ou
   # 
   # # arrange(Region2, (productivity_50)) %>%
   arrange(Region_new, Y_LAT_1) %>%
-  # mutate(n_data_1 = ifelse(is.na(n_data_1),0,n_data_1),
-  #        n_data_2 = ifelse(is.na(n_data_2),0,n_data_2),
-  #        n_data_3 = ifelse(is.na(n_data_3),0,n_data_3)) %>% 
+  # mutate(n_rivers_1 = ifelse(is.na(n_rivers_1),0,n_rivers_1),
+  #        n_rivers_2 = ifelse(is.na(n_rivers_2),0,n_rivers_2),
+  #        n_rivers_3 = ifelse(is.na(n_rivers_3),0,n_rivers_3)) %>% 
   mutate(CU2 = factor(CU, levels = CU)) %>%
   mutate(CU2_numeric = as.numeric(CU2)*10, pie_chart_position = productivity_025-7) 
 
@@ -453,7 +574,8 @@ cu_forest_plot_new7 <- foo2 %>%
         legend.text = element_text(size = 7, hjust=1),
         legend.background = element_rect(fill = "transparent", size = 0.5),
         panel.background = element_rect(fill='transparent', color = NA),
-        plot.background = element_rect(fill='transparent'))
+        plot.background = element_rect(fill='transparent'),
+        plot.margin=grid::unit(c(0,0,0,0), "mm"))
 
 
 
@@ -461,7 +583,7 @@ cu_forest_plot_new7 <- foo2 %>%
 cu_forest_plot_new7
 
 
-ggsave(here("output_figures_tables","manuscript_fig5_sep2026_chum_ricker_cda_recruitment_decline_2022_by_cu_forest_plot_arranged_latitude_pie_chart.png"),
+ggsave(here("output_figures_tables","manuscript_fig5_oct2026_chum_ricker_cda_recruitment_decline_2022_by_cu_forest_plot_arranged_latitude_pie_chart_all_cu_watersheds.png"),
        cu_forest_plot_new7, width = 6, height = 6, bg = "white")
 
 ggsave(here("output_figures_tables","manuscript_fig5_review1.pdf"),

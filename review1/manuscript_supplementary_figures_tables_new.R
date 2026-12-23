@@ -894,6 +894,53 @@ max_average_eca_pink_2022 <- pk10r %>%
   summarize(max_average_eca_2022 = mean(max_eca_2022))
 
 
+forestry_data_timeseries_2022_all_cu_watersheds <- forestry_data_timeseries_2022 %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "CM") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(ch20rsc$CU))
+
+
+forestry_data_timeseries_max_eca_all_cu_watersheds <- forestry_data_timeseries_max_eca %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "CM") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(ch20rsc$CU))
+
+
+average_cda_2022_all <- forestry_data_timeseries_2022_all_cu_watersheds %>% 
+  ungroup() %>% 
+  summarize(average_cda_2022 = mean(haarea_prct_cs_2022, na.rm = TRUE)) 
+
+max_eca_2022_all <- forestry_data_timeseries_max_eca_all_cu_watersheds %>% 
+  ungroup() %>%
+  summarize(max_average_eca_2022 = mean(ECA_age_proxy_forested_only_max))
+
+
+
+forestry_data_timeseries_2022_all_cu_watersheds_pink <- forestry_data_timeseries_2022 %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "PKE" | Species == "PKO") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(pk10r$CU))
+
+
+forestry_data_timeseries_max_eca_all_cu_watersheds_pink <- forestry_data_timeseries_max_eca %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "PKE" | Species == "PKO") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(pk10r$CU))
+
+
+average_cda_2022_all_pink <- forestry_data_timeseries_2022_all_cu_watersheds_pink %>% 
+  ungroup() %>% 
+  summarize(average_cda_2022 = mean(haarea_prct_cs_2022, na.rm = TRUE)) 
+
+max_eca_2022_all_pink <- forestry_data_timeseries_max_eca_all_cu_watersheds_pink %>% 
+  ungroup() %>%
+  summarize(max_average_eca_2022 = mean(ECA_age_proxy_forested_only_max))
+
+
 #calculate recruitment decline for current_average_cpd and max_average_eca
 
 chum_recruitment_decline_cpd <- recruitment_decline_df_new(ric_chm_cpd_ocean_covariates_logR_long_chain,
@@ -905,6 +952,12 @@ chum_recruitment_decline_cpd_2022 <- recruitment_decline_df_new(ric_chm_cpd_ocea
                                                            effect = "cpd",
                                                            species = "chum",
                                                            covariate_value = current_average_cpd_2022$current_average_cpd_2022)
+
+chum_recruitment_decline_cpd_2022_all <- recruitment_decline_df_new(ric_chm_cpd_ocean_covariates_logR_long_chain,
+                                                                effect = "cpd",
+                                                                species = "chum",
+                                                                covariate_value = average_cda_2022_all$average_cda_2022)
+
 
 
 chum_recruitment_decline_eca <- recruitment_decline_df_new(ric_chm_eca_ocean_covariates_logR_long_chain,
@@ -918,6 +971,11 @@ chum_recruitment_decline_eca_2022 <- recruitment_decline_df_new(ric_chm_eca_ocea
                                                            covariate_value = max_average_eca_2022$max_average_eca_2022)
 
 
+chum_recruitment_decline_eca_2022_all <- recruitment_decline_df_new(ric_chm_eca_ocean_covariates_logR_long_chain,
+                                                           effect = "eca",
+                                                           species = "chum",
+                                                           covariate_value = max_eca_2022_all$max_average_eca_2022)
+
 pink_recruitment_decline_cpd <- recruitment_decline_df_new(ric_pk_cpd_ersst_long_chain,
                                                          effect = "cpd",
                                                          species = "pink",
@@ -928,6 +986,13 @@ pink_recruitment_decline_cpd_2022 <- recruitment_decline_df_new(ric_pk_cpd_ersst
                                                            species = "pink",
                                                            covariate_value = current_average_cpd_pink_2022$current_average_cpd_2022)
 
+pink_recruitment_decline_cpd_2022_all <- recruitment_decline_df_new(ric_pk_cpd_ersst_long_chain,
+                                                           effect = "cpd",
+                                                           species = "pink",
+                                                           covariate_value = average_cda_2022_all_pink$average_cda_2022)
+
+
+
 pink_recruitment_decline_eca <- recruitment_decline_df_new(ric_pk_eca_ersst_long_chain,
                                                          effect = "eca",
                                                          species = "pink",
@@ -937,6 +1002,12 @@ pink_recruitment_decline_eca_2022 <- recruitment_decline_df_new(ric_pk_eca_ersst
                                                            effect = "eca",
                                                            species = "pink",
                                                            covariate_value = max_average_eca_pink_2022$max_average_eca_2022)
+
+pink_recruitment_decline_eca_2022_all <- recruitment_decline_df_new(ric_pk_eca_ersst_long_chain,
+                                                           effect = "eca",
+                                                           species = "pink",
+                                                           covariate_value = max_eca_2022_all_pink$max_average_eca_2022)
+
 
 
 

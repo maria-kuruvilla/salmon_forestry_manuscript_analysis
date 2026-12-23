@@ -1402,3 +1402,160 @@ ggsave(here('output_figures_tables','manuscript_fig4_oct2026_chum_pink_ricker.pn
        height = 12,
        units = 'in', bg = "white",
        dpi = 300)
+
+# use all watersheds within the CU to calculate CDA
+
+forestry_data_timeseries_2022_all_cu_watersheds <- forestry_data_timeseries_2022 %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "CM") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(ch20rsc$CU))
+
+
+forestry_data_timeseries_max_eca_all_cu_watersheds <- forestry_data_timeseries_max_eca %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "CM") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(ch20rsc$CU))
+
+
+average_cda_2022_all <- forestry_data_timeseries_2022_all_cu_watersheds %>% 
+  ungroup() %>% 
+  summarize(average_cda_2022 = mean(haarea_prct_cs_2022, na.rm = TRUE)) 
+
+max_eca_2022_all <- forestry_data_timeseries_max_eca_all_cu_watersheds %>% 
+  ungroup() %>%
+  summarize(max_average_eca_2022 = mean(ECA_age_proxy_forested_only_max))
+
+plot_chum_E <- plot_productivity_decline_manuscript_new(posterior = ric_chm_cpd_ocean_covariates_logR_long_chain, 
+                                                        effect = "cpd", species = "chum",
+                                                        average_cda_2022 = average_cda_2022_all,
+                                                        max_eca_2022 = max_eca_2022_all,
+                                                        model = "", hd = FALSE)+
+  
+  
+  ylim(c(-75,75))+
+  scale_x_continuous(labels = scales::percent_format(accuracy = 1, scale = 1))+
+  labs(y = "Change in productivity (%)",
+       x = "Cumulative disturbed area")+
+  theme(legend.position = c(0.95,0.99),
+        legend.direction = "vertical",
+        legend.key.size = unit(0.001, "cm"),
+        legend.key.width = unit(0.5, "cm"),
+        legend.key.height = unit(0.3, "cm"),
+        legend.spacing = unit(0.00, "cm"),
+        legend.justification = c("right", "top"),
+        legend.box.background = element_rect(color = "transparent", fill = "transparent"),
+        legend.box.margin = margin(0,0,0,0),
+        #make it horizontal
+        legend.box = "horizontal",
+        legend.text = element_text(size = 7))+
+  theme(axis.title.x = element_text(size = 10),
+        axis.title.y = element_text(size = 10))
+
+
+plot_chum_F <-  plot_productivity_decline_manuscript_new(posterior = ric_chm_eca_ocean_covariates_logR_long_chain,
+                                                         effect = "eca", species = "chum",
+                                                         average_cda_2022 = average_cda_2022,
+                                                         max_eca_2022 = max_eca_2022_all,
+                                                         model = "", hd = FALSE)+
+  ylim(c(-75,75))+
+  #change x axis to go from 1 to 100 instead of 0 to 1
+  scale_x_continuous(labels = scales::percent_format(accuracy = 1))+
+  labs(y = "Change in productivity (%)")+
+  theme(axis.title.x = element_text(size = 10),
+        axis.title.y = element_text(size = 10))
+
+
+
+forestry_data_timeseries_2022_all_cu_watersheds_pink <- forestry_data_timeseries_2022 %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "PKE" | Species == "PKO") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(pk10r$CU))
+
+
+forestry_data_timeseries_max_eca_all_cu_watersheds_pink <- forestry_data_timeseries_max_eca %>% 
+  left_join(lookup_og %>% 
+              filter(Species == "PKE" | Species == "PKO") %>% 
+              select(LINEAR_FEATURE_ID, GFE_ID, CU), by = c("LINEAR_FEATURE_ID")) %>%
+  filter(CU %in% unique(pk10r$CU))
+
+
+average_cda_2022_all_pink <- forestry_data_timeseries_2022_all_cu_watersheds_pink %>% 
+  ungroup() %>% 
+  summarize(average_cda_2022 = mean(haarea_prct_cs_2022, na.rm = TRUE)) 
+
+max_eca_2022_all_pink <- forestry_data_timeseries_max_eca_all_cu_watersheds_pink %>% 
+  ungroup() %>%
+  summarize(max_average_eca_2022 = mean(ECA_age_proxy_forested_only_max))
+
+
+plot_pink_K <- plot_productivity_decline_manuscript_new(posterior = ric_pk_cpd_ersst_long_chain,  
+                                                        species = "pink",
+                                                        average_cda_2022 = average_cda_2022_all_pink,
+                                                        max_eca_2022 = max_eca_2022_all_pink,
+                                                        effect = "cpd", 
+                                                        # model = "Ricker model with CPD")
+                                                        model = "", hd = FALSE)+
+  ylim(c(-75,75))+
+  scale_x_continuous(labels = scales::percent_format(accuracy = 1, scale = 1))+
+  labs(y = "Change in productivity (%)",
+       x = "Cumulative disturbed area")+
+  theme(axis.title.x = element_text(size = 10),
+        axis.title.y = element_text(size = 10))
+
+plot_pink_L <- plot_productivity_decline_manuscript_new(posterior = ric_pk_eca_ersst_long_chain,
+                                                        species = "pink",
+                                                        average_cda_2022 = average_cda_2022_all_pink,
+                                                        max_eca_2022 = max_eca_2022_all_pink,
+                                                        effect = "eca", 
+                                                        # model = "Ricker model with ECA")
+                                                        model = "", hd = FALSE)+
+  scale_x_continuous(labels = scales::percent_format(accuracy = 1))+
+  ylim(c(-75,75))+
+  labs(y = "Change in productivity (%)")+
+  theme(axis.title.x = element_text(size = 10),
+        axis.title.y = element_text(size = 10))
+
+
+
+plot_chum2 <- ((plot_chum_A / plot_chum_B / plot_chum_C / plot_chum_D)+ plot_layout(axes = 'collect') | 
+                 ((plot_chum_E  / plot_chum_F ) ) ) + plot_layout(widths = c(1.7,1))
+# plot_chum[[1]] <- plot_chum[[1]] + plot_layout(tag_level = 'new') 
+# 
+
+plot_chum2
+
+plot_pink2 <- ((plot_pink_G / plot_pink_H / plot_pink_I / plot_pink_J)+ plot_layout(axes = 'collect') |
+                 ((plot_pink_K  / plot_pink_L ))) + plot_layout(widths = c(1.7,1))
+
+plot_pink2
+
+plot_pink_chum_w_title2 <- ((wrap_elements(panel = plot_chum2 + plot_annotation(tag_levels = list(c('A','B','C','D','I','J')), 
+                                                                                title = "Chum salmon")& 
+                                             theme(plot.tag.position = c(0.05, 1),
+                                                   plot.tag = element_text(size = 10, hjust = 0, vjust = 0, face = "bold")))) / (wrap_elements(panel = plot_pink2+  
+                                                                                                                                                 plot_annotation(tag_levels = list(c('E','F','G','H','K','L')),
+                                                                                                                                                                 # tag_suffix = ')',
+                                                                                                                                                                 title = "Pink salmon")& 
+                                                                                                                                                 theme(plot.tag.position = c(0.05, 1),
+                                                                                                                                                       plot.tag = element_text(size = 10, hjust = 0, vjust = 0, face = "bold"))))) 
+plot_pink_chum_w_title2
+
+ggsave(here('output_figures_tables','manuscript_fig4_oct2026_chum_pink_ricker_all_watersheds_cu.pdf'),
+       plot = plot_pink_chum_w_title2,
+       width = 8,
+       height = 12,
+       units = 'in',
+       dpi = 300)
+
+ggsave(here('output_figures_tables','manuscript_fig4_oct2026_chum_pink_ricker_all_watersheds_cu.png'),
+       plot = plot_pink_chum_w_title2,
+       width = 8,
+       height = 12,
+       units = 'in', bg = "white",
+       dpi = 300)
+
+
+

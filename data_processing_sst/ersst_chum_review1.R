@@ -143,7 +143,7 @@ sst_df_may_june_july <- sst_df %>%
   group_by(lat, lon ,year) %>% 
   filter(month %in% c(5,6,7)) %>%
   summarise(may_june_july_ersst = mean(sst)) %>%
-  mutate(rolling_mean_sst = rollmean(sst, k = 5, fill = NA, align = "right")) %>%()
+  ungroup()
 
 sst_df_april_may_june <- sst_df %>% 
   group_by(lat, lon ,year) %>% 
@@ -254,6 +254,18 @@ ggplot(salmon_data_distance_temp)+
   theme_classic() +
   labs(x = "Late spring SST", y = "Variable spring SST (3 month)")+
   theme(axis.text = element_text(size = 12), axis.title = element_text(size = 14))
+  
+  
+# check the correlation between original spring_ersst and spring ersst with weighted average
+# the weighted average SST should vary continuously from 1 to 0 for July SST from 1954 to 2012 and 0 to 1 for 0 for March SST from 1954 to 2012
+
+weight_sst_df <- sst_df %>% 
+  filter(month %in% c(3,4,5,6,7)) %>%
+  group_by(lat, lon ,year) %>%
+  mutate(march_weight = (year - 1954)/(2012 - 1954),
+            july_weight = 1 - march_weight) %>% View()
+  summarise(weighted_sst = mean(sst * march_weight + sst * july_weight)) %>%
+  
   
   
   
